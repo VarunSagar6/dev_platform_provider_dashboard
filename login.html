@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - G-nee Platform</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 20px;
+        }
+
+        .login-box {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            max-width: 450px;
+            width: 100%;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .login-logo {
+            max-width: 150px;
+            height: auto;
+            margin-bottom: 20px;
+        }
+
+        .login-title {
+            font-size: 28px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .login-subtitle {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .login-form {
+            margin-top: 30px;
+        }
+
+        .form-group-login {
+            margin-bottom: 20px;
+        }
+
+        .form-group-login label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .form-group-login input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group-login input:focus {
+            outline: none;
+            border-color: #4a90e2;
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 14px;
+            background: #4a90e2;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-login:hover {
+            background: #357abd;
+        }
+
+        .btn-login:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .error-message {
+            background: #fee;
+            color: #c33;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-box">
+            <div class="login-header">
+                <img src="logo.png" alt="G-nee Logo" class="login-logo" onerror="this.style.display='none';">
+                <h1 class="login-title">Admin Login</h1>
+                <p class="login-subtitle">Django Admin & Platform Provider Access</p>
+            </div>
+
+            <div class="error-message" id="errorMessage"></div>
+
+            <form class="login-form" id="loginForm">
+                <div class="form-group-login">
+                    <label for="username">Username</label>
+                    <input 
+                        type="text" 
+                        id="username" 
+                        name="username" 
+                        required 
+                        autocomplete="username"
+                        placeholder="Enter your username"
+                    >
+                </div>
+
+                <div class="form-group-login">
+                    <label for="password">Password</label>
+                    <input 
+                        type="password" 
+                        id="password" 
+                        name="password" 
+                        required 
+                        autocomplete="current-password"
+                        placeholder="Enter your password"
+                    >
+                </div>
+
+                <button type="submit" class="btn-login" id="loginButton">
+                    <span id="loginButtonText">Login</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'https://home-services-production-2af1.up.railway.app';
+        
+        const loginForm = document.getElementById('loginForm');
+        const errorMessage = document.getElementById('errorMessage');
+        const loginButton = document.getElementById('loginButton');
+        const loginButtonText = document.getElementById('loginButtonText');
+
+        // Check if user is already logged in
+        const existingToken = localStorage.getItem('access_token');
+        if (existingToken) {
+            checkUserAccess(existingToken);
+        }
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+
+            if (!username || !password) {
+                showError('Please enter both username and password');
+                return;
+            }
+
+            loginButton.disabled = true;
+            loginButtonText.innerHTML = '<span class="loading-spinner"></span>Logging in...';
+
+            try {
+                const loginResponse = await fetch(`${API_BASE}/api/auth/login/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        username: username,
+                        password: password
+                    })
+                });
+
+                const responseText = await loginResponse.text();
+                let loginData;
+                
+                try {
+                    loginData = JSON.parse(responseText);
+                } catch (parseError) {
+                    throw new Error(`Server error: ${responseText.substring(0, 200)}`);
+                }
+
+                if (!loginResponse.ok) {
+                    const errorMsg = loginData.detail || 
+                                   loginData.message || 
+                                   loginData.error || 
+                                   loginData.non_field_errors?.[0] ||
+                                   `Login failed (Status: ${loginResponse.status})`;
+                    throw new Error(errorMsg);
+                }
+
+                if (!loginData.access) {
+                    throw new Error('Invalid response from server. No access token received.');
+                }
+
+                const accessToken = loginData.access;
+                const refreshToken = loginData.refresh || loginData.refresh_token;
+                
+                // Save tokens to localStorage
+                localStorage.setItem('access_token', accessToken);
+                if (refreshToken) {
+                    localStorage.setItem('refresh_token', refreshToken);
+                    
+                    // Save refresh token via API endpoint
+                    try {
+                        const refreshResponse = await fetch(`${API_BASE}/api/auth/token/refresh/`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                refresh: refreshToken
+                            })
+                        });
+                        
+                        if (refreshResponse.ok) {
+                            const refreshData = await refreshResponse.json();
+                            // Update access token if new one is returned
+                            if (refreshData.access) {
+                                localStorage.setItem('access_token', refreshData.access);
+                            }
+                        }
+                    } catch (refreshError) {
+                        console.warn('Failed to save refresh token via API:', refreshError);
+                        // Continue with login even if refresh token save fails
+                    }
+                }
+
+                const userData = loginData.user || loginData;
+                await checkUserAccess(accessToken, userData);
+
+            } catch (error) {
+                showError(error.message || 'Login failed. Please check your credentials.');
+                loginButton.disabled = false;
+                loginButtonText.textContent = 'Login';
+            }
+        });
+
+        async function checkUserAccess(accessToken, userDataFromLogin = null) {
+            try {
+                let userProfile = userDataFromLogin;
+                
+                if (!userProfile || !userProfile.role) {
+                    const profileResponse = await fetch(`${API_BASE}/api/auth/me/`, {
+                        method: 'GET',
+                        headers: {
+                            'Authorization': `Bearer ${accessToken}`,
+                            'Content-Type': 'application/json',
+                        }
+                    });
+
+                    if (!profileResponse.ok) {
+                        throw new Error(`Failed to verify user access (Status: ${profileResponse.status})`);
+                    }
+
+                    userProfile = await profileResponse.json();
+                }
+
+                localStorage.setItem('user_info', JSON.stringify(userProfile));
+                window.location.href = 'admin.html';
+            } catch (error) {
+                showError(`Failed to verify access: ${error.message}. Please try again.`);
+                loginButton.disabled = false;
+                loginButtonText.textContent = 'Login';
+            }
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.add('show');
+            errorMessage.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            
+            setTimeout(() => {
+                errorMessage.classList.remove('show');
+            }, 5000);
+        }
+
+        document.getElementById('password').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                loginForm.dispatchEvent(new Event('submit'));
+            }
+        });
+    </script>
+</body>
+</html>
