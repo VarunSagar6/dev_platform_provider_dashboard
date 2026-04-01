@@ -2,7 +2,7 @@
 document.addEventListener('DOMContentLoaded', function() {
     const navButtons = document.querySelectorAll('.nav-btn');
     const contentSections = document.querySelectorAll('.content-section');
-    const API_BASE = 'http://ec2-98-92-120-126.compute-1.amazonaws.com:8080/api';
+    const API_BASE = 'http://ec2-44-211-26-182.compute-1.amazonaws.com:8080/api';
   
     // Handle navigation button clicks
     navButtons.forEach(button => {
@@ -1418,7 +1418,7 @@ document.getElementById("submit-set-geofence").addEventListener("click", async (
 
   try {
     const response = await fetch(
-      `http://ec2-98-92-120-126.compute-1.amazonaws.com:8080/api/geofences/${deviceId}`,
+      `http://ec2-44-211-26-182.compute-1.amazonaws.com:8080/api/geofences/${deviceId}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1445,7 +1445,7 @@ document.getElementById("submit-get-geofence").addEventListener("click", async (
 
   try {
     const response = await fetch(
-      `http://ec2-98-92-120-126.compute-1.amazonaws.com:8080/api/geofences/${deviceId}/read`
+      `http://ec2-44-211-26-182.compute-1.amazonaws.com:8080/api/geofences/${deviceId}/read`
     );
     const data = await response.json();
 

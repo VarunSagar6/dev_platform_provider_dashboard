@@ -1,6 +1,6 @@
-const { useState, useMemo } = React;
+const { useState, useMemo, useEffect } = React;
 
-const API_BASE = 'http://ec2-98-92-120-126.compute-1.amazonaws.com:8080/api';
+const API_BASE = 'http://ec2-44-211-26-182.compute-1.amazonaws.com:8080/api';
 
 function Nav({ current, onChange }) {
   const items = [
@@ -31,6 +31,141 @@ function Home() {
       <h2>Welcome to G-nee</h2>
       <p>Welcome to the G-nee Customer Management System. Use the navigation buttons above to access different sections.</p>
     </section>
+  );
+}
+
+function DeviceStatusTab() {
+  const [deviceStatuses, setDeviceStatuses] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  async function fetchDeviceStatuses() {
+    setLoading(true);
+    setError('');
+    try {
+      const url = `${API_BASE}/devices/status`;
+      const resp = await fetch(url, { method: 'GET', mode: 'cors' });
+      const text = await resp.text();
+      if (!resp.ok) {
+        throw new Error(`Failed to fetch device status (${resp.status}) ${resp.statusText}: ${text || 'No response body'}`);
+      }
+      const data = text ? JSON.parse(text) : [];
+      setDeviceStatuses(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError(err.message);
+      console.error('Error fetching device status:', err);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Fetch on mount
+  useEffect(() => {
+    fetchDeviceStatuses();
+  }, []);
+
+  function formatDate(dateString) {
+    if (!dateString) return 'N/A';
+    try {
+      const date = new Date(dateString);
+      return date.toLocaleString();
+    } catch (e) {
+      return dateString;
+    }
+  }
+
+  function formatAge(seconds) {
+    if (seconds === undefined || seconds === null) return 'N/A';
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+    if (hours > 0) {
+      return `${hours}h ${minutes}m ${secs}s`;
+    } else if (minutes > 0) {
+      return `${minutes}m ${secs}s`;
+    } else {
+      return `${secs}s`;
+    }
+  }
+
+  function getStatusColor(status) {
+    if (!status) return 'device-status-red';
+    if (status.available === true) return 'device-status-green';
+    if (status.online === true) return 'device-status-yellow';
+    return 'device-status-red';
+  }
+
+  function getStatusText(status) {
+    if (!status) return 'Unknown';
+    if (status.available === true) return 'Available';
+    if (status.online === true) return 'Online';
+    if (status.connected === true) return 'Connected';
+    return 'Offline';
+  }
+
+  return (
+    <div className="device-status-tab">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+        <h3>Device Status</h3>
+        <button 
+          type="button" 
+          className="btn-submit" 
+          onClick={fetchDeviceStatuses} 
+          disabled={loading}
+          style={{ padding: '8px 16px', fontSize: '14px' }}
+        >
+          {loading ? 'Refreshing...' : '🔄 Refresh'}
+        </button>
+      </div>
+
+      {error && (
+        <div className="error-message" style={{ marginBottom: '20px', padding: '15px', background: '#f8d7da', color: '#721c24', borderRadius: '8px' }}>
+          <strong>Error:</strong> {error}
+        </div>
+      )}
+
+      {loading && !deviceStatuses.length ? (
+        <div className="loading" style={{ textAlign: 'center', padding: '40px' }}>Loading device status...</div>
+      ) : deviceStatuses.length === 0 ? (
+        <div className="no-results" style={{ textAlign: 'center', padding: '40px' }}>No device status data available.</div>
+      ) : (
+        <div style={{ overflowX: 'auto' }}>
+          <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse', marginTop: '20px' }}>
+            <thead>
+              <tr style={{ background: '#4a90e2', color: 'white' }}>
+                <th style={{ padding: '12px', textAlign: 'left' }}>Device ID</th>
+                <th style={{ padding: '12px', textAlign: 'left' }}>Last Seen</th>
+                <th style={{ padding: '12px', textAlign: 'center' }}>Connected</th>
+                <th style={{ padding: '12px', textAlign: 'center' }}>Available</th>
+                <th style={{ padding: '12px', textAlign: 'center' }}>Online</th>
+                <th style={{ padding: '12px', textAlign: 'left' }}>Last Seen Age</th>
+              </tr>
+            </thead>
+            <tbody>
+              {deviceStatuses.map((status, index) => (
+                <tr key={status.deviceId || index} style={{ background: index % 2 === 0 ? '#ffffff' : '#f8f9fa' }}>
+                  <td style={{ padding: '12px', fontWeight: '600' }}>{status.deviceId || 'N/A'}</td>
+                  <td style={{ padding: '12px' }}>{formatDate(status.lastSeen)}</td>
+                  <td style={{ padding: '12px', textAlign: 'center' }}>
+                    <span className={`device-status-indicator ${status.connected ? 'device-status-green' : 'device-status-red'}`}></span>
+                    {status.connected ? 'Yes' : 'No'}
+                  </td>
+                  <td style={{ padding: '12px', textAlign: 'center' }}>
+                    <span className={`device-status-indicator ${status.available ? 'device-status-green' : 'device-status-red'}`}></span>
+                    {status.available ? 'Yes' : 'No'}
+                  </td>
+                  <td style={{ padding: '12px', textAlign: 'center' }}>
+                    <span className={`device-status-indicator ${status.online ? 'device-status-green' : 'device-status-red'}`}></span>
+                    {status.online ? 'Yes' : 'No'}
+                  </td>
+                  <td style={{ padding: '12px' }}>{formatAge(status.lastSeenAgeSeconds)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -178,12 +313,50 @@ function DeviceManager() {
   const [error, setError] = useState('');
   const [customer, setCustomer] = useState(null);
   const [activeSubTab, setActiveSubTab] = useState('details');
+  const [deviceStatus, setDeviceStatus] = useState(null);
+
+  // Helper function to get device status color
+  function getDeviceStatusColor(status) {
+    if (!status) return 'device-status-red';
+    if (status.available === true) return 'device-status-green';
+    if (status.online === false && status.lastSeenAgeSeconds < 1800) return 'device-status-yellow';
+    return 'device-status-red';
+  }
+
+  // Helper function to get device status text
+  function getDeviceStatusText(status) {
+    if (!status) return 'Unknown';
+    if (status.available === true) return 'Available';
+    if (status.online === true) return 'Online';
+    if (status.online === false) {
+      const minutes = Math.floor(status.lastSeenAgeSeconds / 60);
+      if (minutes < 30) return `Offline (${minutes}m ago)`;
+      return `Offline (${Math.floor(minutes / 60)}h ${minutes % 60}m ago)`;
+    }
+    return 'Unknown';
+  }
+
+  // Fetch device status
+  async function fetchDeviceStatus(deviceId) {
+    if (!deviceId) return null;
+    try {
+      const resp = await fetch(`${API_BASE}/devices/status`, { method: 'GET', mode: 'cors' });
+      if (!resp.ok) return null;
+      const data = await resp.json();
+      const statuses = Array.isArray(data) ? data : [];
+      return statuses.find(s => s.deviceId === deviceId.toString()) || null;
+    } catch (err) {
+      console.error('Error fetching device status:', err);
+      return null;
+    }
+  }
 
   async function onSubmit(e) {
     e.preventDefault();
     setLoading(true);
     setError('');
     setCustomer(null);
+    setDeviceStatus(null);
     setActiveSubTab('details');
     try {
       const url = `${API_BASE}/devices/search?simCard=${encodeURIComponent(sim.trim())}`;
@@ -192,8 +365,17 @@ function DeviceManager() {
       if (!resp.ok) throw new Error(`Search failed (${resp.status}) ${resp.statusText}: ${text || 'No response body'}`);
       const data = text ? JSON.parse(text) : null;
       const found = Array.isArray(data) ? data[0] : data;
-      if (!found) setError('No customer found with the provided details.');
+      if (!found) {
+        setError('No customer found with the provided details.');
+        return;
+      }
       setCustomer(found || null);
+      
+      // Fetch device status if deviceId is available
+      if (found.deviceId) {
+        const status = await fetchDeviceStatus(found.deviceId);
+        setDeviceStatus(status);
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -203,7 +385,8 @@ function DeviceManager() {
 
   const subTabs = [
     { id: 'details', label: 'Customer Details' },
-    { id: 'timezone', label: 'Time Zone' }
+    { id: 'timezone', label: 'Time Zone' },
+    { id: 'device-status', label: 'Device Status' }
   ];
 
   return (
@@ -224,29 +407,54 @@ function DeviceManager() {
         </form>
       </div>
 
-      {customer && (
-        <div className="device-manager-tabs">
-          <div className="sub-tabs">
-            {subTabs.map(tab => (
-              <button
-                key={tab.id}
-                type="button"
-                className={`sub-tab-btn ${activeSubTab === tab.id ? 'active' : ''}`}
-                onClick={() => setActiveSubTab(tab.id)}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+      <div className="device-manager-tabs">
+        <div className="sub-tabs">
+          {subTabs.map(tab => (
+            <button
+              key={tab.id}
+              type="button"
+              className={`sub-tab-btn ${activeSubTab === tab.id ? 'active' : ''}`}
+              onClick={() => setActiveSubTab(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
 
-          <div className="sub-tab-content">
-            {activeSubTab === 'details' && (
-              <div className="form-section">
-                <h3>Customer Details</h3>
-                <div id="customer-details-display">
-                  <div className="detail-item"><strong>Name</strong><span>{customer.name}</span></div>
+        <div className="sub-tab-content">
+          {activeSubTab === 'device-status' && <DeviceStatusTab />}
+          
+          {customer && activeSubTab === 'details' && (
+            <div className="form-section">
+              <h3>Customer Details</h3>
+              <div id="customer-details-display">
+                  <div className="detail-item">
+                    <strong>Name</strong>
+                    <span className="device-status-text">
+                      {deviceStatus && (
+                        <span className={`device-status-indicator ${getDeviceStatusColor(deviceStatus)}`}></span>
+                      )}
+                      {customer.name}
+                    </span>
+                  </div>
                   <div className="detail-item"><strong>Date of Birth</strong><span>{customer.dob}</span></div>
                   <div className="detail-item"><strong>Device ID</strong><span>{customer.deviceId}</span></div>
+                  <div className="detail-item">
+                    <strong>Device Status</strong>
+                    <span className="device-status-text">
+                      {deviceStatus ? (
+                        <>
+                          <span className={`device-status-indicator ${getDeviceStatusColor(deviceStatus)}`}></span>
+                          {getDeviceStatusText(deviceStatus)}
+                        </>
+                      ) : (
+                        <span className="device-status-text">
+                          <span className="device-status-indicator device-status-red"></span>
+                          Status Unknown
+                        </span>
+                      )}
+                    </span>
+                  </div>
                   <div className="detail-item"><strong>SIM Card Number</strong><span>{customer.simCard}</span></div>
                   <div className="detail-item"><strong>Contact Number</strong><span>{customer.contactNumber}</span></div>
                   <div className="detail-item full-width"><strong>Address</strong><span>{customer.address}</span></div>
@@ -272,10 +480,9 @@ function DeviceManager() {
               </div>
             )}
 
-            {activeSubTab === 'timezone' && <TimeZoneTab customer={customer} />}
-          </div>
+          {customer && activeSubTab === 'timezone' && <TimeZoneTab customer={customer} />}
         </div>
-      )}
+      </div>
 
       {error && !customer && (
         <div className="search-results">
