@@ -1,0 +1,27 @@
+{
+  "name": "gnee-src",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node build-config.js && vite",
+    "build": "node build-config.js && vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 8080",
+    "start": "node server.js",
+    "lint": "eslint . --ext js,jsx"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "@vitejs/plugin-react": "^4.2.1",
+    "eslint": "^8.55.0",
+    "eslint-plugin-react": "^7.33.2",
+    "eslint-plugin-react-hooks": "^4.6.0",
+    "terser": "^5.36.0",
+    "vite": "^5.0.8"
+  }
+}

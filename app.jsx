@@ -1,6 +1,5 @@
-const { useState, useMemo, useEffect } = React;
-
-const API_BASE = 'http://ec2-44-211-26-182.compute-1.amazonaws.com:8080/api';
+import { useState, useMemo, useEffect } from 'react';
+import { API_BASE } from './config.js';
 
 function Nav({ current, onChange }) {
   const items = [
@@ -59,7 +58,6 @@ function DeviceStatusTab() {
     }
   }
 
-  // Fetch on mount
   useEffect(() => {
     fetchDeviceStatuses();
   }, []);
@@ -88,29 +86,14 @@ function DeviceStatusTab() {
     }
   }
 
-  function getStatusColor(status) {
-    if (!status) return 'device-status-red';
-    if (status.available === true) return 'device-status-green';
-    if (status.online === true) return 'device-status-yellow';
-    return 'device-status-red';
-  }
-
-  function getStatusText(status) {
-    if (!status) return 'Unknown';
-    if (status.available === true) return 'Available';
-    if (status.online === true) return 'Online';
-    if (status.connected === true) return 'Connected';
-    return 'Offline';
-  }
-
   return (
     <div className="device-status-tab">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
         <h3>Device Status</h3>
-        <button 
-          type="button" 
-          className="btn-submit" 
-          onClick={fetchDeviceStatuses} 
+        <button
+          type="button"
+          className="btn-submit"
+          onClick={fetchDeviceStatuses}
           disabled={loading}
           style={{ padding: '8px 16px', fontSize: '14px' }}
         >
@@ -170,12 +153,11 @@ function DeviceStatusTab() {
 }
 
 function TimeZoneTab({ customer }) {
-  const [inputMethod, setInputMethod] = useState('timezone'); // 'timezone', 'timezoneMinutes', 'timezoneQuarterHours'
+  const [inputMethod, setInputMethod] = useState('timezone');
   const [timezoneValue, setTimezoneValue] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
 
-  // Get customerId from customer object (try id, customerId, or deviceId)
   const customerId = customer?.id || customer?.customerId || customer?.deviceId;
 
   async function handleSubmit(e) {
@@ -197,20 +179,22 @@ function TimeZoneTab({ customer }) {
           }
           payload = { timezone: timezoneValue };
           break;
-        case 'timezoneMinutes':
+        case 'timezoneMinutes': {
           const minutes = parseInt(timezoneValue, 10);
           if (isNaN(minutes)) {
             throw new Error('Timezone minutes must be a valid number');
           }
           payload = { timezoneMinutes: minutes };
           break;
-        case 'timezoneQuarterHours':
+        }
+        case 'timezoneQuarterHours': {
           const quarterHours = parseInt(timezoneValue, 10);
           if (isNaN(quarterHours)) {
             throw new Error('Timezone quarter hours must be a valid number');
           }
           payload = { timezoneQuarterHours: quarterHours };
           break;
+        }
         default:
           throw new Error('Invalid input method');
       }
@@ -248,8 +232,8 @@ function TimeZoneTab({ customer }) {
           <div className="form-section">
             <div className="form-group">
               <label>Input Method <span className="required">*</span></label>
-              <select 
-                value={inputMethod} 
+              <select
+                value={inputMethod}
                 onChange={e => {
                   setInputMethod(e.target.value);
                   setTimezoneValue('');
@@ -315,7 +299,6 @@ function DeviceManager() {
   const [activeSubTab, setActiveSubTab] = useState('details');
   const [deviceStatus, setDeviceStatus] = useState(null);
 
-  // Helper function to get device status color
   function getDeviceStatusColor(status) {
     if (!status) return 'device-status-red';
     if (status.available === true) return 'device-status-green';
@@ -323,7 +306,6 @@ function DeviceManager() {
     return 'device-status-red';
   }
 
-  // Helper function to get device status text
   function getDeviceStatusText(status) {
     if (!status) return 'Unknown';
     if (status.available === true) return 'Available';
@@ -336,7 +318,6 @@ function DeviceManager() {
     return 'Unknown';
   }
 
-  // Fetch device status
   async function fetchDeviceStatus(deviceId) {
     if (!deviceId) return null;
     try {
@@ -370,8 +351,7 @@ function DeviceManager() {
         return;
       }
       setCustomer(found || null);
-      
-      // Fetch device status if deviceId is available
+
       if (found.deviceId) {
         const status = await fetchDeviceStatus(found.deviceId);
         setDeviceStatus(status);
@@ -423,62 +403,62 @@ function DeviceManager() {
 
         <div className="sub-tab-content">
           {activeSubTab === 'device-status' && <DeviceStatusTab />}
-          
+
           {customer && activeSubTab === 'details' && (
             <div className="form-section">
               <h3>Customer Details</h3>
               <div id="customer-details-display">
-                  <div className="detail-item">
-                    <strong>Name</strong>
-                    <span className="device-status-text">
-                      {deviceStatus && (
-                        <span className={`device-status-indicator ${getDeviceStatusColor(deviceStatus)}`}></span>
-                      )}
-                      {customer.name}
-                    </span>
-                  </div>
-                  <div className="detail-item"><strong>Date of Birth</strong><span>{customer.dob}</span></div>
-                  <div className="detail-item"><strong>Device ID</strong><span>{customer.deviceId}</span></div>
-                  <div className="detail-item">
-                    <strong>Device Status</strong>
-                    <span className="device-status-text">
-                      {deviceStatus ? (
-                        <>
-                          <span className={`device-status-indicator ${getDeviceStatusColor(deviceStatus)}`}></span>
-                          {getDeviceStatusText(deviceStatus)}
-                        </>
-                      ) : (
-                        <span className="device-status-text">
-                          <span className="device-status-indicator device-status-red"></span>
-                          Status Unknown
-                        </span>
-                      )}
-                    </span>
-                  </div>
-                  <div className="detail-item"><strong>SIM Card Number</strong><span>{customer.simCard}</span></div>
-                  <div className="detail-item"><strong>Contact Number</strong><span>{customer.contactNumber}</span></div>
-                  <div className="detail-item full-width"><strong>Address</strong><span>{customer.address}</span></div>
-                  {Array.isArray(customer.familyMembers) && customer.familyMembers.length > 0 && (
-                    <div className="detail-item full-width">
-                      <strong>Family Members</strong>
-                      <div className="family-members-list">
-                        {customer.familyMembers.map((m, i) => (
-                          <div key={i} className="family-member-item">
-                            <strong>Family Member {i + 1}</strong>
-                            <div style={{ marginTop: 10 }}>
-                              <div><strong>Name:</strong> {m.name}</div>
-                              <div><strong>DOB:</strong> {m.dob}</div>
-                              <div><strong>Relation:</strong> {m.relation}</div>
-                              <div><strong>Contact:</strong> {m.contactNumber}</div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                <div className="detail-item">
+                  <strong>Name</strong>
+                  <span className="device-status-text">
+                    {deviceStatus && (
+                      <span className={`device-status-indicator ${getDeviceStatusColor(deviceStatus)}`}></span>
+                    )}
+                    {customer.name}
+                  </span>
                 </div>
+                <div className="detail-item"><strong>Date of Birth</strong><span>{customer.dob}</span></div>
+                <div className="detail-item"><strong>Device ID</strong><span>{customer.deviceId}</span></div>
+                <div className="detail-item">
+                  <strong>Device Status</strong>
+                  <span className="device-status-text">
+                    {deviceStatus ? (
+                      <>
+                        <span className={`device-status-indicator ${getDeviceStatusColor(deviceStatus)}`}></span>
+                        {getDeviceStatusText(deviceStatus)}
+                      </>
+                    ) : (
+                      <span className="device-status-text">
+                        <span className="device-status-indicator device-status-red"></span>
+                        Status Unknown
+                      </span>
+                    )}
+                  </span>
+                </div>
+                <div className="detail-item"><strong>SIM Card Number</strong><span>{customer.simCard}</span></div>
+                <div className="detail-item"><strong>Contact Number</strong><span>{customer.contactNumber}</span></div>
+                <div className="detail-item full-width"><strong>Address</strong><span>{customer.address}</span></div>
+                {Array.isArray(customer.familyMembers) && customer.familyMembers.length > 0 && (
+                  <div className="detail-item full-width">
+                    <strong>Family Members</strong>
+                    <div className="family-members-list">
+                      {customer.familyMembers.map((m, i) => (
+                        <div key={i} className="family-member-item">
+                          <strong>Family Member {i + 1}</strong>
+                          <div style={{ marginTop: 10 }}>
+                            <div><strong>Name:</strong> {m.name}</div>
+                            <div><strong>DOB:</strong> {m.dob}</div>
+                            <div><strong>Relation:</strong> {m.relation}</div>
+                            <div><strong>Contact:</strong> {m.contactNumber}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
-            )}
+            </div>
+          )}
 
           {customer && activeSubTab === 'timezone' && <TimeZoneTab customer={customer} />}
         </div>
@@ -520,7 +500,7 @@ function Registration() {
   }
 
   function updateFamily(index, field, value) {
-    setFamilies(prev => prev.map((f, i) => i === index ? { ...f, [field]: value } : f));
+    setFamilies(prev => prev.map((f, i) => (i === index ? { ...f, [field]: value } : f)));
   }
 
   async function onSubmit(e) {
@@ -624,12 +604,12 @@ function Registration() {
   );
 }
 
-function App() {
+export default function App() {
   const [tab, setTab] = useState('home');
   return (
     <div className="container">
       <header className="logo-section">
-        <img src="logo.png" alt="G-nee Logo" className="logo" onError={e => { e.currentTarget.style.display='none'; }} />
+        <img src="/logo.png" alt="G-nee Logo" className="logo" onError={e => { e.currentTarget.style.display = 'none'; }} />
       </header>
       <Nav current={tab} onChange={setTab} />
       <main className="content-area">
@@ -646,8 +626,3 @@ function App() {
     </div>
   );
 }
-
-const root = ReactDOM.createRoot(document.getElementById('root'));
-root.render(<App />);
-
-
